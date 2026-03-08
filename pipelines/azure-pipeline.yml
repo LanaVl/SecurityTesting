@@ -1,0 +1,99 @@
+trigger:
+- main
+
+pool:
+  vmImage: 'ubuntu-24.04'
+
+variables:
+  azureSubscription: 'TestStar-Security-Testing'
+  frontendAppName: 'teststar-secfrontend-app-nonprod'
+  backendAppName: 'teststar-secbackend-app-nonprod'
+  environmentName: 'TestStar-Sec-NonProd'
+
+stages:
+- stage: Build
+  jobs:
+  - job: Build
+    displayName: 'Build, Scan and Test'
+    steps:  
+    - task: NodeTool@0
+      inputs:
+        versionSpec: "22.x"
+      displayName: "Install Node.js"
+    - script: |
+        npm install
+      displayName: 'Install dependencies'
+
+    - script: |
+        npm run install:backend
+      displayName: 'Backend install'
+
+    - script: |
+        npm run install:frontend
+        npm run build:frontend
+        npm run test:frontend:unit
+      displayName: 'Frontend build and test'
+    - task: PublishTestResults@2
+      inputs:
+        testResultsFormat: 'JUnit'
+        testResultsFiles: '**/junit.xml'
+    - task: PublishCodeCoverageResults@2
+      inputs:
+        summaryFileLocation: '$(System.DefaultWorkingDirectory)/frontend/coverage/clover.xml'
+        pathToSources: '$(System.DefaultWorkingDirectory)/frontend/src/'
+    - task: CopyFiles@2
+      inputs:
+        SourceFolder: '$(System.DefaultWorkingDirectory)/frontend/build'
+        Contents: '**'
+        TargetFolder: '$(Build.ArtifactStagingDirectory)/frontend'
+    - task: CopyFiles@2
+      inputs:
+        SourceFolder: '$(System.DefaultWorkingDirectory)/backend'
+        Contents: '**'
+        TargetFolder: '$(Build.ArtifactStagingDirectory)/backend'
+    - task: PublishBuildArtifacts@1
+      inputs:
+        PathtoPublish: "$(Build.ArtifactStagingDirectory)"
+        ArtifactName: drop
+        publishLocation: "Container"
+
+- stage: NonProd
+  dependsOn: Build
+  condition: and(succeeded(), ne(variables['Build.SourceBranch'], 'refs/heads/main'))
+  jobs:
+  - deployment: DeployFrontend
+    displayName: 'Deploy Frontend'
+    environment: $(environmentName)
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+          - download: current
+            artifact: drop
+          - task: AzureWebApp@1
+            inputs:
+              azureSubscription: '$(azureSubscription)'
+              appType: 'webApp'
+              appName: '$(frontendAppName)'
+              package: '$(Pipeline.Workspace)/drop/frontend'
+              deploymentMethod: 'auto'
+            displayName: 'Deploy Frontend'
+
+  - deployment: DeployBackend
+    displayName: 'Deploy Backend'
+    environment: $(environmentName)
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+          - download: current
+            artifact: drop
+          - task: AzureWebApp@1
+            inputs:
+              azureSubscription: '$(azureSubscription)'
+              appType: "webAppLinux"
+              appName: '$(backendAppName)'
+              package: '$(Pipeline.Workspace)/drop/backend'
+              runtimeStack: "NODE|20-lts"
+              startUpCommand: "npm run start"
+            displayName: 'Deploy Backend'

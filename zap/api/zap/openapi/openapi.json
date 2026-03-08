@@ -1,0 +1,721 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Customer Management API",
+    "description": "API for managing and retrieving customer information with support for custom headers and payloads",
+    "version": "2.0.0",
+    "contact": {
+      "name": "API Support"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://al-sdlcbackend-app-nonprod.azurewebsites.net",
+      "description": "Non-production environment"
+    }
+  ],
+  "paths": {
+    "/customers": {
+      "get": {
+        "summary": "List all customers",
+        "description": "Retrieves a list of all customers with optional filtering by size and employee count",
+        "operationId": "listCustomers",
+        "tags": ["Customers"],
+        "parameters": [
+          {
+            "name": "X-API-Key",
+            "in": "header",
+            "description": "API key for authentication (optional for GET requests)",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "your-api-key-here"
+            }
+          },
+          {
+            "name": "X-User-ID",
+            "in": "header",
+            "description": "User identifier",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "user-123"
+            }
+          },
+          {
+            "name": "X-Request-ID",
+            "in": "header",
+            "description": "Unique request identifier for tracking",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "req-abc123"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "Filter customers by size",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["Small", "Medium", "Big"]
+            }
+          },
+          {
+            "name": "minEmployees",
+            "in": "query",
+            "description": "Filter customers with minimum number of employees",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "maxEmployees",
+            "in": "query",
+            "description": "Filter customers with maximum number of employees",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successfully retrieved customer list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "requestId": {
+                      "type": "string",
+                      "description": "Request tracking identifier"
+                    },
+                    "count": {
+                      "type": "integer",
+                      "description": "Number of customers returned"
+                    },
+                    "customers": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Customer"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create a new customer",
+        "description": "Creates a new customer with the provided information",
+        "operationId": "createCustomer",
+        "tags": ["Customers"],
+        "parameters": [
+          {
+            "name": "X-API-Key",
+            "in": "header",
+            "description": "API key for authentication (required for POST)",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "your-api-key-here"
+            }
+          },
+          {
+            "name": "X-User-ID",
+            "in": "header",
+            "description": "User identifier",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "user-123"
+            }
+          },
+          {
+            "name": "X-Request-ID",
+            "in": "header",
+            "description": "Unique request identifier for tracking",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "req-abc123"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerCreate"
+              },
+              "examples": {
+                "withContact": {
+                  "summary": "Customer with contact information",
+                  "value": {
+                    "name": "TechCorp Inc.",
+                    "employees": 250,
+                    "contactInfo": {
+                      "name": "Jane Doe",
+                      "email": "jane@techcorp.com"
+                    }
+                  }
+                },
+                "withoutContact": {
+                  "summary": "Customer without contact information",
+                  "value": {
+                    "name": "StartupXYZ",
+                    "employees": 15
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Customer created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "customer": {
+                      "$ref": "#/components/schemas/Customer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/customers/{id}": {
+      "get": {
+        "summary": "Get a specific customer",
+        "description": "Retrieves detailed information about a specific customer by ID",
+        "operationId": "getCustomer",
+        "tags": ["Customers"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Customer ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          },
+          {
+            "name": "X-API-Key",
+            "in": "header",
+            "description": "API key for authentication (optional for GET requests)",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-User-ID",
+            "in": "header",
+            "description": "User identifier",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Request-ID",
+            "in": "header",
+            "description": "Unique request identifier for tracking",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successfully retrieved customer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "customer": {
+                      "$ref": "#/components/schemas/Customer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "put": {
+        "summary": "Update a customer",
+        "description": "Updates an existing customer's information",
+        "operationId": "updateCustomer",
+        "tags": ["Customers"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Customer ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          },
+          {
+            "name": "X-API-Key",
+            "in": "header",
+            "description": "API key for authentication (required for PUT)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-User-ID",
+            "in": "header",
+            "description": "User identifier",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Request-ID",
+            "in": "header",
+            "description": "Unique request identifier for tracking",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerUpdate"
+              },
+              "examples": {
+                "updateAll": {
+                  "summary": "Update all fields",
+                  "value": {
+                    "name": "TechCorp International",
+                    "employees": 500,
+                    "contactInfo": {
+                      "name": "John Smith",
+                      "email": "john@techcorp.com"
+                    }
+                  }
+                },
+                "updatePartial": {
+                  "summary": "Update only employees",
+                  "value": {
+                    "employees": 300
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Customer updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "customer": {
+                      "$ref": "#/components/schemas/Customer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete a customer",
+        "description": "Deletes a customer from the system",
+        "operationId": "deleteCustomer",
+        "tags": ["Customers"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Customer ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          },
+          {
+            "name": "X-API-Key",
+            "in": "header",
+            "description": "API key for authentication (required for DELETE)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-User-ID",
+            "in": "header",
+            "description": "User identifier",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Request-ID",
+            "in": "header",
+            "description": "Unique request identifier for tracking",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Customer deleted successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "customer": {
+                      "$ref": "#/components/schemas/Customer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/": {
+      "post": {
+        "summary": "Get customers list (Legacy)",
+        "description": "Legacy endpoint - Retrieves a list of all customers with their details. Use /customers GET endpoint instead.",
+        "operationId": "getCustomersLegacy",
+        "deprecated": true,
+        "tags": ["Legacy"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["name"],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "Name of the user requesting the customer list",
+                    "example": "John Doe",
+                    "minLength": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successfully retrieved customer list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "timestamp": {
+                      "type": "string"
+                    },
+                    "customers": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Customer"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Customer": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Unique identifier for the customer",
+            "example": 1
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the customer company",
+            "example": "Americas Inc."
+          },
+          "employees": {
+            "type": "integer",
+            "description": "Number of employees in the company",
+            "example": 100,
+            "minimum": 1
+          },
+          "size": {
+            "type": "string",
+            "description": "Company size classification based on employee count",
+            "enum": ["Small", "Medium", "Big"],
+            "example": "Small"
+          },
+          "contactInfo": {
+            "type": "object",
+            "description": "Contact information for the customer (optional)",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Name of the contact person",
+                "example": "John Smith"
+              },
+              "email": {
+                "type": "string",
+                "format": "email",
+                "description": "Email address of the contact person",
+                "example": "jsmith@americasinc.com"
+              }
+            }
+          }
+        },
+        "required": ["id", "name", "employees", "size"]
+      },
+      "CustomerCreate": {
+        "type": "object",
+        "required": ["name", "employees"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Name of the customer company",
+            "example": "TechCorp Inc.",
+            "minLength": 1
+          },
+          "employees": {
+            "type": "integer",
+            "description": "Number of employees in the company",
+            "example": 250,
+            "minimum": 1
+          },
+          "contactInfo": {
+            "type": "object",
+            "description": "Contact information for the customer (optional)",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Name of the contact person",
+                "example": "Jane Doe"
+              },
+              "email": {
+                "type": "string",
+                "format": "email",
+                "description": "Email address of the contact person",
+                "example": "jane@techcorp.com"
+              }
+            }
+          }
+        }
+      },
+      "CustomerUpdate": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Name of the customer company",
+            "example": "TechCorp International"
+          },
+          "employees": {
+            "type": "integer",
+            "description": "Number of employees in the company",
+            "example": 500,
+            "minimum": 1
+          },
+          "contactInfo": {
+            "type": "object",
+            "description": "Contact information for the customer",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Name of the contact person"
+              },
+              "email": {
+                "type": "string",
+                "format": "email",
+                "description": "Email address of the contact person"
+              }
+            }
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "Error type",
+            "example": "Bad Request"
+          },
+          "message": {
+            "type": "string",
+            "description": "Detailed error description",
+            "example": "Name and employees are required fields"
+          },
+          "requestId": {
+            "type": "string",
+            "description": "Request tracking identifier"
+          }
+        }
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Bad request - invalid input",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "examples": {
+              "missingFields": {
+                "summary": "Missing required fields",
+                "value": {
+                  "error": "Bad Request",
+                  "message": "Name and employees are required fields",
+                  "requestId": "req-123456"
+                }
+              }
+            }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "Unauthorized - missing or invalid API key",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "examples": {
+              "missingApiKey": {
+                "summary": "Missing API key",
+                "value": {
+                  "error": "Unauthorized",
+                  "message": "X-API-Key header is required for this operation",
+                  "requestId": "req-123456"
+                }
+              }
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Resource not found",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "examples": {
+              "customerNotFound": {
+                "summary": "Customer not found",
+                "value": {
+                  "error": "Not Found",
+                  "message": "Customer with id 999 not found",
+                  "requestId": "req-123456"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Customers",
+      "description": "Operations related to customer management"
+    },
+    {
+      "name": "Legacy",
+      "description": "Legacy endpoints maintained for backward compatibility"
+    }
+  ]
+}

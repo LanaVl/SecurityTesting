@@ -1,0 +1,35 @@
+trigger: none
+#test
+
+jobs:
+- job: BuildAndValidate
+  displayName: 'Build and Validate'
+  pool:
+    vmImage: 'ubuntu-24.04'
+
+  steps:
+    - task: NodeTool@0
+      inputs:
+        versionSpec: "22.x"
+      displayName: "Install Node.js"
+    - script: |
+        npm install
+      displayName: 'Install dependencies'
+
+    - script: |
+        npm run install:backend
+      displayName: 'Backend install'
+
+    - script: |
+        npm run install:frontend
+        npm run build:frontend
+        npm run test:frontend:unit
+      displayName: 'Frontend build and test'
+    - task: PublishTestResults@2
+      inputs:
+        testResultsFormat: 'JUnit'
+        testResultsFiles: '**/junit.xml'
+    - task: PublishCodeCoverageResults@2
+      inputs:
+        summaryFileLocation: '$(System.DefaultWorkingDirectory)/frontend/coverage/clover.xml'
+        pathToSources: '$(System.DefaultWorkingDirectory)/frontend/src/'

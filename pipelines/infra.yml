@@ -1,0 +1,71 @@
+trigger: none
+pool:
+  vmImage: windows-latest
+
+variables:
+  bicepFile: 'infrastructure/main.bicep'
+  parametersFile: 'infrastructure/main-nonprod.bicepparam'
+  serviceConnectionName: 'TestStar-Security-Testing'
+  environmentName: 'TestStar-Sec-NonProd'
+  location: 'westeurope'
+
+stages:
+- stage: Build
+  jobs:
+  # Lint the Bicep file.
+  - job: LintCode
+    displayName: Lint code
+    steps:
+    - task: AzureCLI@2
+      displayName: 'Build bicep files'
+      inputs:
+        azureSubscription: ${{variables.serviceConnectionName}}
+        scriptType: pscore
+        scriptLocation: inlineScript
+        inlineScript: |
+          az bicep build --file ${{variables.bicepFile}}
+          az bicep build-params --file ${{variables.parametersFile}}
+
+    - task: MicrosoftSecurityDevOps@1
+      inputs:
+        command: 'run'
+        categories: 'IaC'
+        tools: 'templateanalyzer'
+
+# Deploy to the environment.
+- stage: NonProd
+  condition: succeeded()
+  dependsOn: Build
+  jobs:
+  - deployment: Deploy
+    displayName: Deploy
+    environment: ${{ variables.environmentName }}
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+            - checkout: self
+            - task: AzureCLI@2
+              displayName: 'Deploy Bicep'
+              inputs:
+                azureSubscription: ${{ variables.serviceConnectionName }}
+                scriptType: pscore
+                scriptLocation: inlineScript
+                inlineScript: |
+                  az deployment sub create --location ${{ variables.location }} --template-file ${{ variables.bicepFile }} --parameters ${{ variables.parametersFile }}
+
+- stage: Prod
+  dependsOn: Build
+  condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+  variables:
+    environmentName: 'AzDO-SDLC-Prod'
+  jobs:
+  - deployment: Mock
+    environment: $(environmentName)
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+          - download: current
+            artifact: drop
+          - script: echo "Deploying to production"
