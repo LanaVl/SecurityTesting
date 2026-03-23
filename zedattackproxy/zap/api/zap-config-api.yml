@@ -145,12 +145,6 @@ jobs:
       - falsepositive
     sections:                                         # List: The template sections to include in this report - see the relevant template, default all
     sites:                                            # List: The sites to include in this report, default all
-  - type: export                                      # Exports data into a file
-    parameters:
-        context: Context                              # String: Name of the context from which to export. Default: first context
-        type:                                         # String: One of 'har', 'url', 'yaml'. Default: 'har'
-        source: "all"                                 # String: One of 'history', 'sitestree', 'all'. Default: 'history'
-        fileName: "/app/results/zap-logs.txt"                                               # List: The sites to include in this report, default all
   - type: report                                      # Report generation
     parameters:
       template: sarif-json                            # String: The template id, default: risk-confidence-html
