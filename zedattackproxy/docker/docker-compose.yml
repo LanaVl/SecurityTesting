@@ -1,0 +1,26 @@
+services:
+  zap:
+    image: zaproxy/zap-stable
+    ports:
+      - "8080:8080"
+    volumes:
+      - ../zap/api/run-zap.sh:/zap/run-zap.sh
+      - ../zap/api/zap-config-api.yml:/zap/zap-config-api.yml
+      - ../zap/api/openapi:/zap/openapi
+      - ../zap/headers:/zap/headers
+      - ../zap/helpers:/zap/helpers
+      - ../results:/app/results
+    # environment:
+    #   - ZAP_LOG_LEVEL=DEBUG
+    #   - AZURE_TENANT_ID=${AZURE_TENANT_ID}
+    #   - AZURE_CLIENT_ID=${AZURE_CLIENT_ID}
+    #   - AZURE_CLIENT_SECRET=${AZURE_CLIENT_SECRET}
+    user: root
+    command: sh -c "../zap/run-zap.sh"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/"]
+      interval: 10s
+      timeout: 60s
+      retries: 10
+volumes:
+  shared:

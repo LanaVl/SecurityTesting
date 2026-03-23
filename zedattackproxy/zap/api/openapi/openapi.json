@@ -10,7 +10,7 @@
   },
   "servers": [
     {
-      "url": "https://al-sdlcbackend-app-nonprod.azurewebsites.net",
+      "url": "https://teststar-secbackend-app-nonprod.azurewebsites.net",
       "description": "Non-production environment"
     }
   ],

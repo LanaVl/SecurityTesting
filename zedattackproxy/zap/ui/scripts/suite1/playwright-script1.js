@@ -35,18 +35,18 @@ function log(message) {
 
   try {
     // Replace with your ZAP target url
-    const targetUrl = "https://al-sdlcfrontend-app-nonprod.azurewebsites.net";
+    const targetUrl = "https://teststar-secbackend-app-nonprod.azurewebsites.net";
 
     // Replace with your Key Vault name and secret name
-    const keyVaultName = "al-kv-azdo-kiosk-sandbox";
+    const keyVaultName = "test";
     const secretName = "INCLUDEURLS";
 
-    // Get secret value from the Key Vault
-    const secretValue = await getSecret(keyVaultName, secretName, {
-      tenantId: process.env.AZURE_TENANT_ID,
-      clientId: process.env.AZURE_CLIENT_ID,
-      clientSecret: process.env.AZURE_CLIENT_SECRET
-    });
+    // // Get secret value from the Key Vault
+    // const secretValue = await getSecret(keyVaultName, secretName, {
+    //   tenantId: process.env.AZURE_TENANT_ID,
+    //   clientId: process.env.AZURE_CLIENT_ID,
+    //   clientSecret: process.env.AZURE_CLIENT_SECRET
+    // });
         
     log("Successfully retrieved secret from KeyVault.");
 

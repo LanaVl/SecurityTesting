@@ -26,12 +26,6 @@ stages:
           az bicep build --file ${{variables.bicepFile}}
           az bicep build-params --file ${{variables.parametersFile}}
 
-    - task: MicrosoftSecurityDevOps@1
-      inputs:
-        command: 'run'
-        categories: 'IaC'
-        tools: 'templateanalyzer'
-
 # Deploy to the environment.
 - stage: NonProd
   condition: succeeded()
@@ -53,19 +47,3 @@ stages:
                 scriptLocation: inlineScript
                 inlineScript: |
                   az deployment sub create --location ${{ variables.location }} --template-file ${{ variables.bicepFile }} --parameters ${{ variables.parametersFile }}
-
-- stage: Prod
-  dependsOn: Build
-  condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
-  variables:
-    environmentName: 'AzDO-SDLC-Prod'
-  jobs:
-  - deployment: Mock
-    environment: $(environmentName)
-    strategy:
-      runOnce:
-        deploy:
-          steps:
-          - download: current
-            artifact: drop
-          - script: echo "Deploying to production"

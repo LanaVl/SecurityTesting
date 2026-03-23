@@ -3,11 +3,68 @@ env:                                                                           #
   contexts :                                                                   # List of 1 or more contexts, mandatory
     - name: Context                                                            # Name to be used to refer to this context in other jobs, mandatory
       urls:                                                                    # A mandatory list of top level urls, everything under each url will be included
-      - https://al-sdlcfrontend-app-nonprod.azurewebsites.net                 
+      - https://teststar-secbackend-app-nonprod.azurewebsites.net            
       includePaths:                                                            # An optional list of regexes to include
-      - https://al-sdlcbackend-app-nonprod.azurewebsites.net
-      excludePaths:                                                            # An optional list of regexes to exclude
+      - https://teststar-secfrontend-app-nonprod.azurewebsites.net
+      excludePaths:                                                            # A mandatory list of top level urls, everything under each url will be included
+      # authentication:
+      #   method: "script"
+      #   parameters:
+      #     script: /zap/headers/getBearerToken.js                              # The script to be used to get the bearer token
+      #     scriptEngine: "Oracle Nashorn"
+      #     endpointForAuthentication: "https://login.microsoftonline.com/${AZURE_TENANT_ID}/oauth2/v2.0/token"
+      #     scope:
+      #   verification:
+      #     method: "response"
+      #     loggedOutRegex: "(Unauthorized)|(token expired)"
+      #     pollFrequency: 60
+      #     pollUnits: "requests"
+      #     pollUrl: ""
+      #     pollPostData: ""
+      # sessionManagement:
+      #   method: "cookie"
+      #   parameters: {}
+      # users:
+      # - name: authenticated-user
+      #   credentials:
+      #     clientId: ${AZURE_CLIENT_ID}                             # The client id of the application
+      #     clientSecret: ${AZURE_CLIENT_SECRET}                                        
 jobs:
+  # - type: script
+  #   parameters:
+  #     action: add
+  #     type: httpsender
+  #     engine: Oracle Nashorn
+  #     name: addTokenHeader
+  #     source: /zap/headers/addTokenHeader.js             # The script adds header with bearer token to all requests
+  - type: script                                  # Load custom headers configuration
+    parameters:
+      action: add
+      type: extender
+      engine: Oracle Nashorn
+      name: loadCustomHeaders
+      source: /zap/helpers/loadCustomHeaders.js   # Teams configure headers in this file
+  - type: script                                  # Load custom payloads configuration
+    parameters:
+      action: add
+      type: extender
+      engine: Oracle Nashorn
+      name: loadCustomPayloads
+      source: /zap/helpers/loadCustomPayloads.js  # Teams configure payloads in this file
+  - type: script                                  # Add custom headers to all requests
+    parameters:
+      action: add                                 # String: One of 'load', 'remove', 'enable', 'disable'
+      type: httpsender                            # String: The script type - httpsender to intercept requests
+      engine: Oracle Nashorn                      # String: The name of the script engine to use
+      name: addCustomHeaders                      # String: The name to give the script
+      source: /zap/headers/addCustomHeaders.js    # String: Reads CUSTOM_HEADER_* env vars and adds them to requests
+  - type: script                                  # Add custom payloads to specific requests
+    parameters:
+      action: add
+      type: httpsender
+      engine: Oracle Nashorn
+      name: addCustomPayloads
+      source: /zap/headers/addCustomPayloads.js   # Modifies request bodies based on configuration
   - type: script                                  # Script loading and management
     parameters:
       action: add                                 # String: One of 'load', 'remove', 'enable', 'disable'
@@ -15,70 +72,17 @@ jobs:
       engine: Oracle Nashorn                      # String: The name of the script engine to use
       name: ascanEventLogger                      # String: The name to give the script
       source: /zap/helpers/ascanEventLogger.js    # String: The full path to the script
-  - type: script                                  # Script loading and management
+  - type: openapi                      # OpenAPI definition import
     parameters:
-      action: add                                 # String: One of 'load', 'remove', 'enable', 'disable'
-      type: extender                              # String: The script type: 'active', 'passive', 'proxy', 'standalone', 'targeted', 'authentication', 'script', 'httpsender', 'payloadgenerator', 'payloadprocessor', 'extender'
-      engine: Oracle Nashorn                      # String: The name of the script engine to use
-      name: spiderEventLogger                     # String: The name to give the script
-      source: /zap/helpers/spiderEventLogger.js   # String: The full path to the script
-  - type: alertFilter                         # Used to change the risk levels of alerts
-    parameters:
-      deleteGlobalAlerts: true                # Boolean, if true then will delete all existing global alerts, default false
-    alertFilters:                             # A list of alertFilters to be applied
-      - ruleId: 10020                         # Int: Mandatory alert rule id
-        newRisk: "False Positive"             # String: Mandatory new risk level, one of 'False Positive', 'Info', 'Low', 'Medium', 'High'
-        context: "Context"                    # String: Optional context name, if empty then a global alert filter will be created
-        url:                                  # String: Optional string to match against the alert, supports environment vars
-        urlRegex:                             # Boolean: Optional, if true then the url is a regex
-        parameter:                            # String: Optional string to match against the alert parameter field
-        parameterRegex:                       # Boolean: Optional, if true then the parameter is a regex, supports environment vars
-        attack:                               # String: Optional string to match against the alert attack field
-        attackRegex:                          # Boolean: Optional, if true then the attack is a regex
-        evidence:                             # String: Optional string to match against the alert evidence field
-        evidenceRegex:                        # Boolean: Optional, if true then the evidence is a regex
-      - ruleId: 10038                         # Int: Mandatory alert rule id
-        newRisk: "False Positive"             # String: Mandatory new risk level, one of 'False Positive', 'Info', 'Low', 'Medium', 'High'
-        context: "Context"                    # String: Optional context name, if empty then a global alert filter will be created
-        url:                                  # String: Optional string to match against the alert, supports environment vars
-        urlRegex:                             # Boolean: Optional, if true then the url is a regex
-        parameter:                            # String: Optional string to match against the alert parameter field
-        parameterRegex:                       # Boolean: Optional, if true then the parameter is a regex, supports environment vars
-        attack:                               # String: Optional string to match against the alert attack field
-        attackRegex:                          # Boolean: Optional, if true then the attack is a regex
-        evidence:                             # String: Optional string to match against the alert evidence field
-        evidenceRegex:                        # Boolean: Optional, if true then the evidence is a regex
-  - type: delay                               # Pause the plan for a set period of time or event (file created, static method called, API end point called)
-    parameters:
-      time: "00:02:00"                                                         # String: The time to wait, format any of ['hh:mm:ss', 'mm:ss', 'ss'], default: 0
-      fileName: "/app/results/final_page_screenshot.png"                       # String: Name of a file which will cause the job to continue
-  - type: spider                                                               # The traditional spider - fast but doesnt handle modern apps so well
-    parameters:
-      context: Context                 # String: Name of the context to spider, default: first context
-      user:                            # String: An optional user to use for authentication, must be defined in the env
-      url:                             # String: Url to start spidering from, default: first context URL
-      maxDuration:                     # Int: The max time in minutes the spider will be allowed to run for, default: 0 unlimited
-      maxDepth:                        # Int: The maximum tree depth to explore, default 5
-      maxChildren:                     # Int: The maximum number of children to add to each node in the tree
-      acceptCookies:                   # Bool: Whether the spider will accept cookies, default: true
-      handleODataParametersVisited:    # Bool: Whether the spider will handle OData responses, default: false
-      handleParameters:                # Enum [ignore_completely, ignore_value, use_all]: How query string parameters are used when checking if a URI has already been visited, default: use_all
-      maxParseSizeBytes:               # Int: The max size of a response that will be parsed, default: 2621440 - 2.5 Mb
-      parseComments:                   # Bool: Whether the spider will parse HTML comments in order to find URLs, default: true
-      parseGit:                        # Bool: Whether the spider will parse Git metadata in order to find URLs, default: false
-      parseDsStore:                    # Bool: Whether the spider will parse .DS_Store files in order to find URLs, default: false
-      parseRobotsTxt:                  # Bool: Whether the spider will parse 'robots.txt' files in order to find URLs, default: true
-      parseSitemapXml:                 # Bool: Whether the spider will parse 'sitemap.xml' files in order to find URLs, default: true
-      parseSVNEntries:                 # Bool: Whether the spider will parse SVN metadata in order to find URLs, default: false
-      postForm:                        # Bool: Whether the spider will submit POST forms, default: true
-      processForm:                     # Bool: Whether the spider will process forms, default: true
-      sendRefererHeader:               # Bool: Whether the spider will send the referer header, default: true
-      threadCount:                     # Int: The number of spider threads, default: 2 * Number of available processor cores
-      userAgent:                       # String: The user agent to use in requests, default: '' - use the default ZAP one
+      user: #authenticated-user
+      apiFile: /zap/openapi/openapi.json                       # String: Local file containing the OpenAPI definition, default: null, no definition will be imported
+      apiUrl:                       # String: URL containing the OpenAPI definition, default: null, no definition will be imported
+      context: Context                              # String: Name of the context to which the definition will be imported, default: first context
+      targetUrl: https://al-sdlcbackend-app-nonprod.azurewebsites.net                      # String: URL which overrides the target defined in the definition, default: null, the target will not be overriden        
   - type: activeScan                   # The active scanner - this actively attacks the target so should only be used with permission
     parameters:
       context: Context                 # String: Name of the context to attack, default: first context
-      user:                            # String: An optional user to use for authentication, must be defined in the env
+      user: #authenticated-user         # String: An optional user to use for authentication, must be defined in the env
       policy:                          # String: Name of the scan policy to be used, default: Default Policy
       maxRuleDurationInMins:           # Int: The max time in minutes any individual rule will be allowed to run for, default: 0 unlimited
       maxScanDurationInMins:           # Int: The max time in minutes the active scanner will be allowed to run for, default: 0 unlimited
@@ -141,27 +145,12 @@ jobs:
       - falsepositive
     sections:                                         # List: The template sections to include in this report - see the relevant template, default all
     sites:                                            # List: The sites to include in this report, default all
-  - type: report                                      # Report generation
+  - type: export                                      # Exports data into a file
     parameters:
-      template: high-level-report                     # String: The template id, default: risk-confidence-html
-      theme:                                          # String: The template theme, default: the first theme defined for the template (if any)
-      reportDir: /app/results                         # String: The directory into which the report will be written
-      reportFile: zap-report-hl.html                  # String: The report file name pattern, default: {{yyyy-MM-dd}}-ZAP-Report-[[site]]
-      reportTitle: ZAP HL Report                      # String: The report title
-      reportDescription:                              # String: The report description
-      displayReport: false                            # Boolean: Display the report when generated, default: false
-    risks:                                            # List: The risks to include in this report, default all
-      - high
-      - medium
-      - low
-      - info
-    confidences:                                      # List: The confidences to include in this report, default all
-      - high
-      - medium
-      - low
-      - falsepositive
-    sections:                                         # List: The template sections to include in this report - see the relevant template, default all
-    sites:                                            # List: The sites to include in this report, default all
+        context: Context                              # String: Name of the context from which to export. Default: first context
+        type:                                         # String: One of 'har', 'url', 'yaml'. Default: 'har'
+        source: "all"                                 # String: One of 'history', 'sitestree', 'all'. Default: 'history'
+        fileName: "/app/results/zap-logs.txt"                                               # List: The sites to include in this report, default all
   - type: report                                      # Report generation
     parameters:
       template: sarif-json                            # String: The template id, default: risk-confidence-html

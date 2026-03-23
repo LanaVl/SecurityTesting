@@ -9,9 +9,8 @@ param backendAppName string
 param resourceGroupName string
 param keyVaultName string
 
-resource myResourceGroup 'Microsoft.Resources/resourceGroups@2021-04-01' = {
+resource myResourceGroup 'Microsoft.Resources/resourceGroups@2021-04-01' existing = {
   name: resourceGroupName
-  location: location
 }
 
 

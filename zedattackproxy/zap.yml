@@ -1,0 +1,67 @@
+trigger: none
+
+parameters:
+# The lowest severity that, if found, the job will fail on.
+- name: failOnSeverity
+  type: string
+  default: 'high'
+  values:
+  - ' '
+  - 'informational'
+  - 'low'
+  - 'medium'
+  - 'high'
+- name: appType
+  type: string
+  default: 'api'
+  values:
+  - 'ui'
+  - 'api'
+
+steps:
+- script: |
+    find zedattackproxy -type f -name "*.sh" -exec chmod +x {} \;
+  displayName: 'Set Execute Permissions on Shell Scripts'
+- task: DockerCompose@1
+  inputs:
+    containerregistrytype: 'Azure Container Registry'
+    azureSubscription: 'TestStar-Security-Testing'
+    azureContainerRegistry: '{"loginServer":"teststarsecuritycrnonprod.azurecr.io", "id" : "/subscriptions/3fb1fb6d-ae0f-4a49-b895-bff1e1db3339/resourceGroups/teststar-security-rg/providers/Microsoft.ContainerRegistry/registries/teststarsecuritycrnonprod"}'
+    ${{ if eq(parameters.appType, 'ui') }}:
+      dockerComposeFile: '**/docker-compose.ui.yml'
+    ${{ if eq(parameters.appType, 'api') }}:
+      dockerComposeFile: '**/docker-compose.yml'
+    projectName: 'teststar'
+    action: 'Run a Docker Compose command'
+    dockerComposeCommand: 'up --build'
+
+- script: |
+    sudo chown -R $(id -u):$(id -g) *
+  displayName: 'Adjust Permissions for created files and folders'
+  condition: always()
+
+- script: |
+    mv zedattackproxy/results/zap-report.json zedattackproxy/results/zap-report.sarif
+  displayName: 'Convert JSON report to SARIF'
+
+- task: PublishPipelineArtifact@1
+  inputs:
+    targetPath: 'zedattackproxy/results'
+    artifactName: 'ZAP-Reports'
+    publishLocation: 'pipeline'
+  displayName: 'Publish ZAP Reports Artifact'
+  condition: always()
+
+- task: PublishPipelineArtifact@1
+  inputs:
+    targetPath: 'zedattackproxy/results/zap-report.sarif'
+    artifactName: 'CodeAnalysisLogs'
+    publishLocation: 'pipeline'
+  displayName: 'Publish ZAP Report for AzDO Defender'
+
+- ${{ if ne(parameters.failOnSeverity, ' ') }}:
+  - task: PowerShell@2
+    displayName: 'Fail on alerts'
+    inputs:
+      filePath: '$(System.DefaultWorkingDirectory)/zedattackproxy/pipelines/check-alerts.ps1'
+      arguments: '-SarifFilePath "zedattackproxy/results/zap-report.sarif" -Severity ${{ parameters.failOnSeverity }}'

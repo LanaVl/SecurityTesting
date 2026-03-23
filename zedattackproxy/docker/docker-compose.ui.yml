@@ -1,0 +1,39 @@
+services:
+  playwright:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    depends_on:
+      zap:
+        condition: service_healthy
+    environment:
+      - HTTP_PROXY=http://zap:8080
+      - HTTPS_PROXY=http://zap:8080
+      # - AZURE_TENANT_ID=${AZURE_TENANT_ID}
+      # - AZURE_CLIENT_ID=${AZURE_CLIENT_ID}
+      # - AZURE_CLIENT_SECRET=${AZURE_CLIENT_SECRET}
+    volumes:
+      - ../zap/ui/scripts:/app/scripts
+      - ../results:/app/results
+      - ../zap/ui/run-playwright.sh:/app/run-playwright.sh
+    command: sh -c "./run-playwright.sh"
+
+  zap:
+    image: zaproxy/zap-stable
+    ports:
+      - "8080:8080"
+    volumes:
+      - ../zap/ui/run-zap.sh:/zap/run-zap.sh
+      - ../zap/ui/zap-config-ui.yml:/zap/zap-config-ui.yml
+      - ../zap/headers:/zap/headers
+      - ../zap/helpers:/zap/helpers
+      - ../results:/app/results
+    user: root
+    command: sh -c "../zap/run-zap.sh"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/"]
+      interval: 10s
+      timeout: 60s
+      retries: 10
+volumes:
+  shared:
