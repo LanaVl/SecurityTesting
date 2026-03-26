@@ -35,7 +35,7 @@ function log(message) {
 
   try {
     // Replace with your ZAP target url
-    const targetUrl = "https://teststar-secbackend-app-nonprod.azurewebsites.net";
+    const targetUrl = "https://teststar-secfrontend-app-nonprod.azurewebsites.net";
 
     // Replace with your Key Vault name and secret name
     const keyVaultName = "test";
