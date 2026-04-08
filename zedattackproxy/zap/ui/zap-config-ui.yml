@@ -4,9 +4,7 @@ env:                                                                           #
     - name: Context                                                            # Name to be used to refer to this context in other jobs, mandatory
       urls:                                                                    # A mandatory list of top level urls, everything under each url will be included
       - https://teststar-secfrontend-app-nonprod.azurewebsites.net              
-      includePaths:                                                            # An optional list of regexes to include
-      - https://teststar-secbackend-app-nonprod.azurewebsites.net
-      excludePaths:                                                            # An optional list of regexes to exclude
+                                                 # An optional list of regexes to exclude
 jobs:
   - type: script                                  # Script loading and management
     parameters:
@@ -51,7 +49,7 @@ jobs:
   - type: delay                               # Pause the plan for a set period of time or event (file created, static method called, API end point called)
     parameters:
       time: "00:02:00"                                                         # String: The time to wait, format any of ['hh:mm:ss', 'mm:ss', 'ss'], default: 0
-      fileName: "/app/results/final_page_screenshot.png"                       # String: Name of a file which will cause the job to continue
+    #  fileName: "/app/results/final_page_screenshot.png"                       # String: Name of a file which will cause the job to continue
   - type: spider                                                               # The traditional spider - fast but doesnt handle modern apps so well
     parameters:
       context: Context                 # String: Name of the context to spider, default: first context
