@@ -2,8 +2,8 @@
 env:                                                                           # The environment, mandatory
   contexts :                                                                   # List of 1 or more contexts, mandatory
     - name: Context                                                            # Name to be used to refer to this context in other jobs, mandatory
-      urls:                                                                    # A mandatory list of top level urls, everything under each url will be included
-      - https://teststar-secfrontend-app-nonprod.azurewebsites.net              
+      urls:      
+      - https://webapp-xgczr7dk5pfqs.azurewebsites.net                                                              # A mandatory list of top level urls, everything under each url will be included         
                                                  # An optional list of regexes to exclude
 jobs:
   - type: script                                  # Script loading and management
