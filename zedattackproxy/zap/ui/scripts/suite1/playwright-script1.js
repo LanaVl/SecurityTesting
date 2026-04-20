@@ -1,6 +1,6 @@
 // An example of a playwright script that performs a series of actions on a web page
 const { chromium } = require('playwright');
-// const { getSecret } = require('../helpers/keyVault');
+    // const { getSecret } = require('../helpers/keyVault');
 const fs = require('fs');
 const path = require('path');
  
@@ -54,9 +54,16 @@ function log(message) {
     await page.goto(targetUrl);
     log("Navigated to the website");
  
-    await page.getByTestId('name').click();
-    await page.getByTestId('name').fill('Don Vito');
-    await page.getByTestId('submit-btn').click();
+   log("Register new User");
+    const uniqueEmail = `test${Date.now()}@gmail.com`;
+    await page.goto('https://webapp-xgczr7dk5pfqs.azurewebsites.net/register?returnUrl=%2F');
+    await page.locator('#FirstName').fill('Lis');
+    await page.locator('#LastName').fill('Koko');
+    await page.locator('#Email').fill(uniqueEmail);
+    await page.locator('#Password').fill('Test1234');
+    await page.locator('#ConfirmPassword').fill('test1234');
+    await page.locator('#register-button').click();
+    log("User successfully registered and logged in");
   } catch (error) {
     log(`Error occurred: ${error}`);
   }
