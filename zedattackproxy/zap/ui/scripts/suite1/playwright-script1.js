@@ -1,6 +1,6 @@
 // An example of a playwright script that performs a series of actions on a web page
 const { chromium } = require('playwright');
-const { getSecret } = require('../helpers/keyVault');
+// const { getSecret } = require('../helpers/keyVault');
 const fs = require('fs');
 const path = require('path');
  
@@ -36,9 +36,10 @@ function log(message) {
   try {
     const targetUrl = "https://webapp-xgczr7dk5pfqs.azurewebsites.net";
 
-    // Replace with your Key Vault name and secret name
+    /* Replace with your Key Vault name and secret name
     const keyVaultName = "test";
     const secretName = "INCLUDEURLS";
+    */
 
     // // Get secret value from the Key Vault
     // const secretValue = await getSecret(keyVaultName, secretName, {
@@ -47,7 +48,7 @@ function log(message) {
     //   clientSecret: process.env.AZURE_CLIENT_SECRET
     // });
         
-    log("Successfully retrieved secret from KeyVault.");
+   // log("Successfully retrieved secret from KeyVault.");
 
     // Navigate to the URL
     await page.goto(targetUrl);
