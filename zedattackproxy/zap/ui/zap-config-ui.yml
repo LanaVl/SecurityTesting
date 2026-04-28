@@ -48,14 +48,14 @@ jobs:
   #       evidenceRegex:                        # Boolean: Optional, if true then the evidence is a regex
   - type: delay                               # Pause the plan for a set period of time or event (file created, static method called, API end point called)
     parameters:
-      time: "00:02:00"                                                         # String: The time to wait, format any of ['hh:mm:ss', 'mm:ss', 'ss'], default: 0
-    #  fileName: "/app/results/final_page_screenshot.png"                       # String: Name of a file which will cause the job to continue
+      time: "00:01:00"                                                         # String: The time to wait, format any of ['hh:mm:ss', 'mm:ss', 'ss'], default: 0
+      fileName: "/app/results/final_page_screenshot.png"                       # String: Name of a file which will cause the job to continue
   - type: spider                                                               # The traditional spider - fast but doesnt handle modern apps so well
     parameters:
       context: Context                 # String: Name of the context to spider, default: first context
       user:                            # String: An optional user to use for authentication, must be defined in the env
       url:                             # String: Url to start spidering from, default: first context URL
-      maxDuration:                     # Int: The max time in minutes the spider will be allowed to run for, default: 0 unlimited
+      maxDuration: 5
       maxDepth:                        # Int: The maximum tree depth to explore, default 5
       maxChildren:                     # Int: The maximum number of children to add to each node in the tree
       acceptCookies:                   # Bool: Whether the spider will accept cookies, default: true
@@ -79,7 +79,7 @@ jobs:
       user:                            # String: An optional user to use for authentication, must be defined in the env
       policy:                          # String: Name of the scan policy to be used, default: Default Policy
       maxRuleDurationInMins:           # Int: The max time in minutes any individual rule will be allowed to run for, default: 0 unlimited
-      maxScanDurationInMins:           # Int: The max time in minutes the active scanner will be allowed to run for, default: 0 unlimited
+      maxScanDurationInMins: 10
       addQueryParam:                   # Bool: If set will add an extra query parameter to requests that do not have one, default: false
       defaultPolicy:                   # String: The name of the default scan policy to use, default: Default Policy
       delayInMs:                       # Int: The delay in milliseconds between each request, use to reduce the strain on the target, default 0
