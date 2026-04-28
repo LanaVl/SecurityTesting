@@ -29,8 +29,6 @@ steps:
     azureContainerRegistry: '{"loginServer":"teststarsecuritycrnonprod.azurecr.io", "id" : "/subscriptions/3fb1fb6d-ae0f-4a49-b895-bff1e1db3339/resourceGroups/teststar-security-rg/providers/Microsoft.ContainerRegistry/registries/teststarsecuritycrnonprod"}'
     ${{ if eq(parameters.appType, 'ui') }}:
       dockerComposeFile: '**/docker-compose.ui.yml'
-              // ${{ if eq(parameters.appType, 'api') }}:
-              //   dockerComposeFile: '**/docker-compose.yml'  
     projectName: 'teststar'
     action: 'Run a Docker Compose command'
     dockerComposeCommand: 'up --build'
